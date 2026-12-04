@@ -195,7 +195,7 @@ function penStroke(d) {
 }
 async function writeNaturalLine(line, previousTip) {
  const box=line.getBoundingClientRect(), page=paper.getBoundingClientRect(), style=getComputedStyle(line);
- const fontSize=parseFloat(style.fontSize), pad=Math.ceil(fontSize*.35), w=Math.ceil(box.width)+2*pad,h=Math.ceil(box.height)+2*pad;
+ const inkColor=style.color, fontSize=parseFloat(style.fontSize), pad=Math.ceil(fontSize*.35), w=Math.ceil(box.width)+2*pad,h=Math.ceil(box.height)+2*pad;
  const marker=document.createElement('i'); marker.style.cssText='display:inline-block;width:0;height:0;padding:0;margin:0;vertical-align:baseline'; line.append(marker);
  const baseline=marker.getBoundingClientRect().top-box.top+pad; marker.remove();
  const text=line.textContent, scale=Math.min(2,window.devicePixelRatio||1);
@@ -203,7 +203,7 @@ async function writeNaturalLine(line, previousTip) {
  const [out,o]=layer(),[source,g]=layer(),[mask,m]=layer();
  out.className='live-ink';out.setAttribute('aria-hidden','true');out.style.cssText='position:absolute;pointer-events:none;left:'+(-pad)+'px;top:'+(-pad)+'px;width:'+w+'px;height:'+h+'px';
  line.style.position='relative';line.style.clipPath='none';line.style.color='transparent';line.append(out);
- g.font=style.fontSize+' '+style.fontFamily;g.fillStyle=style.color;g.textBaseline='alphabetic';
+ g.font=style.fontSize+' '+style.fontFamily;g.fillStyle=inkColor;g.textBaseline='alphabetic';
  g.fillText(text,pad,baseline);
  m.lineCap='round';m.lineJoin='round';m.strokeStyle='#000';m.fillStyle='#000';
  function render(){o.clearRect(0,0,w,h);o.globalCompositeOperation='source-over';o.drawImage(source,0,0,w,h);o.globalCompositeOperation='destination-in';o.drawImage(mask,0,0,w,h);o.globalCompositeOperation='source-over';}
