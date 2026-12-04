@@ -114,7 +114,7 @@ const veil = byId('veil'), fairy = byId('fairy'), magic = byId('magic');
 const jazz = byId('jazz'), sound = byId('sound');
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-const writingSpeed = 1.44, quillMotion = 0.8;
+const writingSpeed = 1.728, heartSpeed = 1.44, quillMotion = 0.8;
 function dust() {
   const box = magic.getBoundingClientRect();
   const figure = fairy.getBoundingClientRect();
@@ -138,9 +138,9 @@ function dust() {
 }
 const letter = byId('letter'), paper = byId('paper'), quill = byId('quill');
 const lines = [...byId('verse').children], heart = byId('heart-ink'), next = byId('letter-next');
-function animateInk(duration, draw) {
+function animateInk(duration, draw, speed = writingSpeed) {
   return new Promise(resolve => {
-    duration /= writingSpeed;
+    duration /= speed;
     let start;
     function frame(time) {
       start ??= time;
@@ -262,13 +262,13 @@ async function writeLetter() {
     await animateInk(340, t => {
       placeQuill(previousTip.x + (startPoint.x - page.left - previousTip.x) * t,
         previousTip.y + (startPoint.y - page.top - previousTip.y) * t - 10 * quillMotion * Math.sin(Math.PI * t));
-    });
+    }, heartSpeed);
     await animateInk(1850, progress => {
       heart.style.strokeDashoffset = length * (1 - progress);
       const point = heart.getPointAtLength(length * progress).matrixTransform(heart.getScreenCTM());
       const page = paper.getBoundingClientRect();
       placeQuill(point.x - page.left, point.y - page.top);
-    });
+    }, heartSpeed);
   }
   quill.classList.remove('writing');
   next.hidden = false;
