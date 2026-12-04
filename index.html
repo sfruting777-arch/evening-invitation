@@ -114,6 +114,7 @@ const veil = byId('veil'), fairy = byId('fairy'), magic = byId('magic');
 const jazz = byId('jazz'), sound = byId('sound');
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const writingSpeed = 1.2, quillMotion = 0.8;
 function dust() {
   const box = magic.getBoundingClientRect();
   const figure = fairy.getBoundingClientRect();
@@ -139,6 +140,7 @@ const letter = byId('letter'), paper = byId('paper'), quill = byId('quill');
 const lines = [...byId('verse').children], heart = byId('heart-ink'), next = byId('letter-next');
 function animateInk(duration, draw) {
   return new Promise(resolve => {
+    duration /= writingSpeed;
     let start;
     function frame(time) {
       start ??= time;
@@ -209,24 +211,26 @@ async function writeNaturalLine(line, previousTip) {
  function render(){o.clearRect(0,0,w,h);o.globalCompositeOperation='source-over';o.drawImage(source,0,0,w,h);o.globalCompositeOperation='destination-in';o.drawImage(mask,0,0,w,h);o.globalCompositeOperation='source-over';}
  const ox=box.left-page.left-pad,oy=box.top-page.top-pad;
  const ease=t=>t*t*(3-2*t);
- async function travel(to,duration,lift){if(previousTip){const from=previousTip;await animateInk(duration,t=>{const q=ease(t);placeQuill(from.x+(to.x-from.x)*q,from.y+(to.y-from.y)*q-lift*Math.sin(Math.PI*t),-4*Math.sin(Math.PI*t));});}else placeQuill(to.x,to.y);previousTip=to;}
+ async function travel(to,duration,lift){if(previousTip){const from=previousTip;await animateInk(duration,t=>{const q=ease(t);placeQuill(from.x+(to.x-from.x)*q,from.y+(to.y-from.y)*q-lift*quillMotion*Math.sin(Math.PI*t),-4*quillMotion*Math.sin(Math.PI*t));});}else placeQuill(to.x,to.y);previousTip=to;}
  for(let i=0;i<text.length;i++){
   const ch=text[i], left=pad+g.measureText(text.slice(0,i)).width, right=pad+g.measureText(text.slice(0,i+1)).width;
-  if(ch===' '){await delay(65);continue;}
+  if(ch===' '){await delay(65/writingSpeed);continue;}
   const met=g.measureText(ch), gx=left-(met.actualBoundingBoxLeft||0), gy=baseline-(met.actualBoundingBoxAscent||fontSize*.7);
   const gw=Math.max(1,(met.actualBoundingBoxLeft||0)+(met.actualBoundingBoxRight||right-left)),gh=Math.max(1,(met.actualBoundingBoxAscent||fontSize*.7)+(met.actualBoundingBoxDescent||0));
   const paths=penPaths[ch]||penPaths[ch.toLowerCase()]||['M.1 .2 Q.8 .15 .6 .55 T.9 .9'];
   for(let j=0;j<paths.length;j++){
    const p=penStroke(paths[j]), len=p.getTotalLength(), pos=t=>{const q=p.getPointAtLength(len*t);return{x:gx+q.x*gw,y:gy+q.y*gh};};
-   let a=pos(0);await travel({x:ox+a.x,y:oy+a.y},j?65:(i===0?260:55),j?4:(i===0?9:2));
-   m.lineWidth=Math.max(2,fontSize*.23);
+   let a=pos(0); let tilt=0; await travel({x:ox+a.x,y:oy+a.y},j?65:(i===0?260:55),j?4:(i===0?9:2));
+   m.lineWidth=Math.max(2,fontSize*.29);
    await animateInk(Math.max(80,Math.min(220,len*73)),t=>{
     const b=pos(t);m.beginPath();m.moveTo(a.x,a.y);m.lineTo(b.x,b.y);m.stroke();a=b;render();
-    const q=pos(Math.min(1,t+.04));placeQuill(ox+b.x,oy+b.y,Math.max(-5,Math.min(5,(q.y-b.y)*2)));
+    const q=pos(Math.min(1,t+.04)); const target=Math.max(-5,Math.min(5,(q.y-b.y)*2))*quillMotion; tilt+=(target-tilt)*.32; placeQuill(ox+b.x,oy+b.y,tilt);
     previousTip={x:ox+b.x,y:oy+b.y};
    });p.remove();
   }
-  m.fillRect(left-1,0,Math.max(1,right-left+1),h);render();
+  // Feather in any tiny missed ink pixels rather than revealing the entire glyph at once.
+  const cleanWidth=Math.max(1,right-left+1);
+  await animateInk(60,t=>{m.fillRect(left-1,0,cleanWidth*t,h);render();});
  }
  m.fillRect(0,0,w,h);render();
  return previousTip;
@@ -240,19 +244,21 @@ async function writeLetter() {
   if (!reduced.matches) {
     await Promise.allSettled([document.fonts.load('20px Letter'), quill.decode()]);
     quill.classList.add('writing');
-    for (const line of lines) { previousTip = await writeNaturalLine(line, previousTip); }
+    try {
+      for (const line of lines) { previousTip = await writeNaturalLine(line, previousTip); }
+    } catch (error) { console.warn('Handwriting fallback', error); }
   }
   lines.forEach(line => { line.style.clipPath = 'none'; line.querySelector('.live-ink')?.remove(); line.style.color = ''; });
   const length = heart.getTotalLength();
   heart.style.strokeDasharray = length;
-  heart.style.strokeDashoffset = reduced.matches ? 0 : length;
+  heart.style.strokeDashoffset = reduced.matches || !previousTip ? 0 : length;
   heart.style.visibility = 'visible';
-  if (!reduced.matches) {
+  if (!reduced.matches && previousTip) {
     const startPoint = heart.getPointAtLength(0).matrixTransform(heart.getScreenCTM());
     const page = paper.getBoundingClientRect();
     await animateInk(340, t => {
       placeQuill(previousTip.x + (startPoint.x - page.left - previousTip.x) * t,
-        previousTip.y + (startPoint.y - page.top - previousTip.y) * t - 10 * Math.sin(Math.PI * t));
+        previousTip.y + (startPoint.y - page.top - previousTip.y) * t - 10 * quillMotion * Math.sin(Math.PI * t));
     });
     await animateInk(1850, progress => {
       heart.style.strokeDashoffset = length * (1 - progress);
