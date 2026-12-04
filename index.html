@@ -153,28 +153,96 @@ function animateInk(duration, draw) {
 function placeQuill(x, y, angle = 0) {
   quill.style.transform = 'translate(' + (x - quill.offsetWidth * 0.028) + 'px,' + (y - quill.offsetHeight * 0.974) + 'px) rotate(' + angle + 'deg)';
 }
+
+const penPaths = {
+ 'а':['M.78 .18 C.45 -.04 .07 .25 .09 .62 S.48 .95 .73 .48 Q.55 .98 .96 .79'],
+ 'б':['M.88 .03 Q.25 .12 .14 .62 C.04 .98 .84 1 .83 .65 S.34 .35 .19 .72'],
+ 'в':['M.12 .89 C.14 .32 .84 -.18 .82 .23 Q.75 .5 .25 .53 C1 .35 .95 1 .16 .87'],
+ 'г':['M.08 .47 Q.72 -.05 .76 .28 Q.14 .82 .45 .91 Q.72 .99 .98 .77'],
+ 'д':['M.78 .17 C.31 -.02 .04 .43 .12 .72 S.59 .99 .75 .31 Q.58 .77 .78 .82 Q.89 .91 .53 1 Q.1 1 .15 .81'],
+ 'е':['M.08 .56 C.95 .54 .92 .06 .53 .13 S-.02 .8 .32 .91 Q.63 1 .97 .75'],
+ 'ё':['M.08 .66 C.95 .64 .92 .23 .53 .3 S-.02 .85 .32 .94 Q.63 1 .97 .81','M.48 .04 L.49 .06','M.78 .04 L.79 .06'],
+ 'ж':['M.05 .16 Q.16 .46 .48 .51 L.03 .93','M.56 .09 L.43 .93','M.95 .11 Q.74 .48 .48 .51 Q.76 .58 .93 .93'],
+ 'з':['M.08 .2 Q.85 -.05 .78 .34 Q.73 .51 .43 .54 Q1 .47 .87 .77 Q.69 1 .12 .86'],
+ 'и':['M.2 .11 Q-.05 .86 .25 .9 Q.56 .94 .79 .12 Q.53 .92 .98 .82'],
+ 'й':['M.2 .34 Q-.05 .92 .25 .93 Q.56 .95 .79 .34 Q.53 .98 .98 .87','M.34 .03 Q.48 .33 .81 .04'],
+ 'к':['M.25 .09 L.08 .94','M.92 .12 Q.65 .55 .17 .54 Q.68 .48 .68 .79 Q.72 .96 .98 .83'],
+ 'л':['M.02 .92 Q.33 .2 .54 .12 Q.67 .06 .67 .65 Q.65 1 .98 .82'],
+ 'м':['M.01 .93 Q.28 .28 .43 .12 L.48 .87 Q.72 .12 .86 .12 Q.7 .89 .98 .81'],
+ 'н':['M.24 .08 L.08 .94','M.17 .55 Q.48 .43 .74 .53','M.85 .08 Q.57 .95 .98 .81'],
+ 'о':['M.79 .14 C.35 -.06 .04 .34 .09 .68 S.66 1 .82 .58 Q1 .12 .58 .12'],
+ 'п':['M.22 .1 L.08 .93 Q.55 .08 .8 .13 Q.57 .98 .98 .83'],
+ 'р':['M.24 .05 L.03 .98','M.18 .46 Q.81 -.12 .89 .28 Q.95 .64 .29 .69'],
+ 'с':['M.87 .2 C.44 -.04 .06 .38 .12 .68 Q.25 1 .98 .77'],
+ 'т':['M.18 .1 L.06 .91 Q.43 .07 .49 .12 L.41 .89 Q.81 .02 .89 .13 Q.72 .93 .99 .81'],
+ 'у':['M.2 .08 Q-.02 .65 .27 .66 Q.57 .66 .8 .08 Q.59 .94 .33 .97 Q.01 1 .18 .8'],
+ 'х':['M.08 .13 Q.49 .09 .58 .55 Q.64 .95 .96 .82','M.94 .09 Q.54 .45 .07 .95'],
+ 'ч':['M.2 .09 Q.02 .65 .55 .51 L.81 .37','M.84 .09 Q.61 .95 .98 .82'],
+ 'ш':['M.17 .1 Q-.03 .92 .25 .92 Q.48 .92 .56 .1 Q.35 .94 .65 .92 Q.83 .92 .87 .1 Q.68 .97 .99 .84'],
+ 'ь':['M.27 .09 Q-.02 .86 .22 .92 C.79 1 1 .43 .49 .45 Q.29 .46 .17 .63'],
+ 'ы':['M.18 .1 Q-.04 .86 .16 .92 C.62 1 .72 .43 .35 .45 Q.18 .46 .1 .63','M.85 .09 Q.65 .98 .99 .83'],
+ 'я':['M.84 .18 C.16 -.09 -.02 .61 .64 .51 L.05 .92','M.85 .12 Q.62 .94 .98 .82'],
+ 'М':['M.03 .94 Q.22 .19 .34 .08 L.47 .86 Q.74 .13 .91 .06 Q.7 .9 .99 .82'],
+ 'Я':['M.9 .14 C.12 -.1 -.03 .65 .68 .48 L.03 .93','M.91 .08 L.68 .94'],
+ 'Т':['M.03 .13 Q.44 .02 .98 .08','M.56 .09 L.25 .95'],
+ 'В':['M.28 .08 L.07 .91','M.25 .14 C1 -.1 1 .44 .26 .5 C1 .35 1 1 .08 .91'],
+ ',':['M.65 .13 Q.8 .48 .2 .88'],'.':['M.45 .5 L.56 .53'],'—':['M.04 .5 L.96 .5']
+};
+const penSVG = document.createElementNS('http://www.w3.org/2000/svg','svg');
+penSVG.setAttribute('width','0'); penSVG.setAttribute('height','0'); penSVG.style.cssText='position:absolute;pointer-events:none;overflow:hidden'; paper.append(penSVG);
+function penStroke(d) {
+ const p=document.createElementNS(penSVG.namespaceURI,'path'); p.setAttribute('d',d); penSVG.append(p); return p;
+}
+async function writeNaturalLine(line, previousTip) {
+ const box=line.getBoundingClientRect(), page=paper.getBoundingClientRect(), style=getComputedStyle(line);
+ const fontSize=parseFloat(style.fontSize), pad=Math.ceil(fontSize*.35), w=Math.ceil(box.width)+2*pad,h=Math.ceil(box.height)+2*pad;
+ const marker=document.createElement('i'); marker.style.cssText='display:inline-block;width:0;height:0;padding:0;margin:0;vertical-align:baseline'; line.append(marker);
+ const baseline=marker.getBoundingClientRect().top-box.top+pad; marker.remove();
+ const text=line.textContent, scale=Math.min(2,window.devicePixelRatio||1);
+ function layer(){const c=document.createElement('canvas');c.width=Math.ceil(w*scale);c.height=Math.ceil(h*scale);const ctx=c.getContext('2d');ctx.scale(scale,scale);return [c,ctx];}
+ const [out,o]=layer(),[source,g]=layer(),[mask,m]=layer();
+ out.className='live-ink';out.setAttribute('aria-hidden','true');out.style.cssText='position:absolute;pointer-events:none;left:'+(-pad)+'px;top:'+(-pad)+'px;width:'+w+'px;height:'+h+'px';
+ line.style.position='relative';line.style.clipPath='none';line.style.color='transparent';line.append(out);
+ g.font=style.fontSize+' '+style.fontFamily;g.fillStyle=style.color;g.textBaseline='alphabetic';
+ g.fillText(text,pad,baseline);
+ m.lineCap='round';m.lineJoin='round';m.strokeStyle='#000';m.fillStyle='#000';
+ function render(){o.clearRect(0,0,w,h);o.globalCompositeOperation='source-over';o.drawImage(source,0,0,w,h);o.globalCompositeOperation='destination-in';o.drawImage(mask,0,0,w,h);o.globalCompositeOperation='source-over';}
+ const ox=box.left-page.left-pad,oy=box.top-page.top-pad;
+ const ease=t=>t*t*(3-2*t);
+ async function travel(to,duration,lift){if(previousTip){const from=previousTip;await animateInk(duration,t=>{const q=ease(t);placeQuill(from.x+(to.x-from.x)*q,from.y+(to.y-from.y)*q-lift*Math.sin(Math.PI*t),-4*Math.sin(Math.PI*t));});}else placeQuill(to.x,to.y);previousTip=to;}
+ for(let i=0;i<text.length;i++){
+  const ch=text[i], left=pad+g.measureText(text.slice(0,i)).width, right=pad+g.measureText(text.slice(0,i+1)).width;
+  if(ch===' '){await delay(65);continue;}
+  const met=g.measureText(ch), gx=left-(met.actualBoundingBoxLeft||0), gy=baseline-(met.actualBoundingBoxAscent||fontSize*.7);
+  const gw=Math.max(1,(met.actualBoundingBoxLeft||0)+(met.actualBoundingBoxRight||right-left)),gh=Math.max(1,(met.actualBoundingBoxAscent||fontSize*.7)+(met.actualBoundingBoxDescent||0));
+  const paths=penPaths[ch]||penPaths[ch.toLowerCase()]||['M.1 .2 Q.8 .15 .6 .55 T.9 .9'];
+  for(let j=0;j<paths.length;j++){
+   const p=penStroke(paths[j]), len=p.getTotalLength(), pos=t=>{const q=p.getPointAtLength(len*t);return{x:gx+q.x*gw,y:gy+q.y*gh};};
+   let a=pos(0);await travel({x:ox+a.x,y:oy+a.y},j?65:(i===0?260:55),j?4:(i===0?9:2));
+   m.lineWidth=Math.max(2,fontSize*.23);
+   await animateInk(Math.max(80,Math.min(220,len*73)),t=>{
+    const b=pos(t);m.beginPath();m.moveTo(a.x,a.y);m.lineTo(b.x,b.y);m.stroke();a=b;render();
+    const q=pos(Math.min(1,t+.04));placeQuill(ox+b.x,oy+b.y,Math.max(-5,Math.min(5,(q.y-b.y)*2)));
+    previousTip={x:ox+b.x,y:oy+b.y};
+   });p.remove();
+  }
+  m.fillRect(left-1,0,Math.max(1,right-left+1),h);render();
+ }
+ m.fillRect(0,0,w,h);render();
+ return previousTip;
+}
+
 async function writeLetter() {
   next.hidden = true;
   heart.style.visibility = 'hidden';
-  lines.forEach(line => { line.style.clipPath = 'inset(0 100% 0 0)'; });
+  lines.forEach(line => { line.querySelector('.live-ink')?.remove(); line.style.color = ''; line.style.clipPath = 'inset(0 100% 0 0)'; });
   let previousTip;
   if (!reduced.matches) {
     await Promise.allSettled([document.fonts.load('20px Letter'), quill.decode()]);
     quill.classList.add('writing');
-    for (const line of lines) {
-      const page = paper.getBoundingClientRect(), box = line.getBoundingClientRect();
-      const x = box.left - page.left, y = box.bottom - page.top - box.height * .24;
-      if (previousTip) await animateInk(310, t => {
-        placeQuill(previousTip.x + (x - previousTip.x) * t, previousTip.y + (y - previousTip.y) * t - 10 * Math.sin(Math.PI * t), -5 * Math.sin(Math.PI * t));
-      });
-      await animateInk(300 + line.textContent.length * 52, progress => {
-        line.style.clipPath = 'inset(0 ' + (100 - progress * 100) + '% 0 0)';
-        placeQuill(x + box.width * progress, y, -2 + 3 * progress);
-      });
-      previousTip = {x:x + box.width, y};
-    }
+    for (const line of lines) { previousTip = await writeNaturalLine(line, previousTip); }
   }
-  lines.forEach(line => { line.style.clipPath = 'none'; });
+  lines.forEach(line => { line.style.clipPath = 'none'; line.querySelector('.live-ink')?.remove(); line.style.color = ''; });
   const length = heart.getTotalLength();
   heart.style.strokeDasharray = length;
   heart.style.strokeDashoffset = reduced.matches ? 0 : length;
