@@ -1,0 +1,25 @@
+{
+  "id": "./",
+  "name": "Приглашение на свидание",
+  "short_name": "Свидание",
+  "lang": "ru",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#100b0b",
+  "theme_color": "#100b0b",
+  "icons": [
+    {
+      "src": "sleep-icon-192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any"
+    },
+    {
+      "src": "sleep-icon-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any"
+    }
+  ]
+}
